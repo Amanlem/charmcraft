@@ -66,6 +66,11 @@ endif
 ifeq ($(wildcard /usr/share/doc/libyaml-dev/copyright),)
 APT_PACKAGES += libyaml-dev
 endif
+# Add YAML headers for RPM/YUM-based systems
+ifeq ($(wildcard /usr/include/yaml.h),)
+YUM_PACKAGES += libyaml-devel
+DNF_PACKAGES += libyaml-devel
+endif
 ifeq ($(wildcard /usr/share/doc/python3-dev/copyright),)
 APT_PACKAGES += python3-dev
 endif
@@ -137,3 +142,20 @@ endif
 .PHONY: schema
 schema: install-uv
 	uv run tools/schema.py > schema/charmcraft.json
+
+# ---------------------------------------------------------------------------
+# Install system YAML headers across Linux distributions
+# ---------------------------------------------------------------------------
+.PHONY: install-system-deps
+install-system-deps:
+	@if command -v apt-get >/dev/null 2>&1; then \
+		sudo apt-get update && sudo apt-get install -y libyaml-dev; \
+	elif command -v dnf >/dev/null 2>&1; then \
+		sudo dnf install -y libyaml-devel; \
+	elif command -v yum >/dev/null 2>&1; then \
+		sudo yum install -y libyaml-devel; \
+	else \
+		echo "Unsupported package manager. Please install YAML headers manually."; \
+		exit 1; \
+	fi
+
